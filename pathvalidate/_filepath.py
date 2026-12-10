@@ -249,12 +249,20 @@ class FilePathValidator(BaseValidator):
         if any([self._is_windows() and is_nt_abs, self._is_posix() and is_posix_abs]):
             return
 
-        if self._is_universal() and any([is_nt_abs, is_posix_abs]):
-            ValidationError(
-                "platform-independent absolute file path is not supported",
-                platform=self.platform,
-                reason=ErrorReason.MALFORMED_ABS_PATH,
-            )
+                if self._is_universal():
+            # On Python < 3.13, is_nt_abspath does not detect backslash-rooted
+            # Windows absolute paths (e.g. "\foo", "\Windows\System32") because
+            # they have no drive letter. The universal platform's contract is to
+            # reject all absolute paths, so detect this case explicitly to match
+            # Python 3.13+ behaviour. See issue #<87>.
+            unicode_value = to_str(value)
+            is_backslash_rooted = unicode_value.startswith("\\")
+            if is_backslash_rooted or is_nt_abs or is_posix_abs:
+                raise ValidationError(
+                    "platform-independent absolute file path is not supported",
+                    platform=self.platform,
+                    reason=ErrorReason.MALFORMED_ABS_PATH,
+                )
 
         err_object = ValidationError(
             description=(
