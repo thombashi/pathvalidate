@@ -12,7 +12,14 @@ from re import Pattern
 from typing import Final, Optional
 
 from ._base import AbstractSanitizer, AbstractValidator, BaseFile, BaseValidator
-from ._common import findall_to_str, is_nt_abspath, to_str, truncate_str, validate_pathtype
+from ._common import (
+    encode_path,
+    findall_to_str,
+    is_nt_abspath,
+    to_str,
+    truncate_str,
+    validate_pathtype,
+)
 from ._const import DEFAULT_MIN_LEN, INVALID_CHAR_ERR_MSG_TMPL, Platform
 from ._types import PathType, PlatformType
 from .error import ErrorAttrKey, ErrorReason, InvalidCharError, ValidationError
@@ -178,7 +185,7 @@ class FileNameValidator(BaseValidator):
         validate_pathtype(value, allow_whitespaces=not self._is_windows(include_universal=True))
 
         unicode_filename = to_str(value)
-        byte_ct = len(unicode_filename.encode(self._fs_encoding))
+        byte_ct = len(encode_path(unicode_filename, self._fs_encoding))
 
         self.validate_abspath(unicode_filename)
 
