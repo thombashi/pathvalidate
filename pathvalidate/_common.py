@@ -156,8 +156,20 @@ def findall_to_str(match: list[Any]) -> str:
     return ", ".join(uniq_list)
 
 
+def encode_path(text: str, encoding: str) -> bytes:
+    from .error import InvalidCharError
+
+    try:
+        return text.encode(encoding)
+    except UnicodeEncodeError as error:
+        raise InvalidCharError(
+            description=f"cannot encode {error.object[error.start : error.end]!r}",
+            fs_encoding=encoding,
+        ) from error
+
+
 def truncate_str(text: str, encoding: str, max_bytes: int) -> str:
-    str_bytes = text.encode(encoding)
+    str_bytes = encode_path(text, encoding)
     str_bytes = str_bytes[:max_bytes]
     # last char might be malformed, ignore it
     return str_bytes.decode(encoding, "ignore")

@@ -13,7 +13,7 @@ from re import Pattern
 from typing import Final, Optional
 
 from ._base import AbstractSanitizer, AbstractValidator, BaseFile, BaseValidator
-from ._common import findall_to_str, is_nt_abspath, to_str, validate_pathtype
+from ._common import encode_path, findall_to_str, is_nt_abspath, to_str, validate_pathtype
 from ._const import _NTFS_RESERVED_FILE_NAMES, DEFAULT_MIN_LEN, INVALID_CHAR_ERR_MSG_TMPL, Platform
 from ._filename import FileNameSanitizer, FileNameValidator
 from ._types import PathType, PlatformType
@@ -203,7 +203,7 @@ class FilePathValidator(BaseValidator):
             return
 
         unicode_filepath = to_str(tail)
-        byte_ct = len(unicode_filepath.encode(self._fs_encoding))
+        byte_ct = len(encode_path(unicode_filepath, self._fs_encoding))
         err_kwargs = {
             ErrorAttrKey.REASON: ErrorReason.INVALID_LENGTH,
             ErrorAttrKey.PLATFORM: self.platform,
