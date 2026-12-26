@@ -125,7 +125,7 @@ class FileNameSanitizer(AbstractSanitizer):
 
 class FileNameValidator(BaseValidator):
     _WINDOWS_RESERVED_FILE_NAMES: Final = (
-        ("CON", "PRN", "AUX", "CLOCK$", "NUL")
+        ("CON", "CONIN$", "CONOUT$", "PRN", "AUX", "CLOCK$", "NUL")
         + tuple(f"{name:s}{num:d}" for name, num in itertools.product(("COM", "LPT"), range(0, 10)))
         + tuple(
             f"{name:s}{ssd:s}"
@@ -323,8 +323,8 @@ def validate_filename(
             |invalid_win_filename_chars|.
         ValidationError (ErrorReason.RESERVED_NAME):
             If the ``filename`` equals the reserved name by OS.
-            Windows reserved name is as follows:
-            ``"CON"``, ``"PRN"``, ``"AUX"``, ``"NUL"``, ``"COM[1-9]"``, ``"LPT[1-9]"``.
+            Windows reserved names include ``"CON"``, ``"CONIN$"``, ``"CONOUT$"``, ``"PRN"``,
+            ``"AUX"``, ``"NUL"``, ``"COM[1-9]"``, and ``"LPT[1-9]"``.
 
     Example:
         :ref:`example-validate-filename`
