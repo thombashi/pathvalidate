@@ -102,6 +102,8 @@ class Test_FileNameValidator:
                     "COM³",
                     "COM¹",
                     "CON",
+                    "CONIN$",
+                    "CONOUT$",
                     "LPT0",
                     "LPT1",
                     "LPT2",

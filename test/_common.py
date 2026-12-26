@@ -77,6 +77,10 @@ INVALID_PYTHON_VAR_CHARS = INVALID_JS_VAR_CHARS + ("$",)
 WIN_RESERVED_FILE_NAMES = [
     "CON",
     "con",
+    "CONIN$",
+    "conin$",
+    "CONOUT$",
+    "conout$",
     "PRN",
     "prn",
     "AUX",
