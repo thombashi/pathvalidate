@@ -1,6 +1,17 @@
 Tips
 ------------
 
+Sanitize reserved filenames with trailing spaces
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+For Windows and universal platforms, replacing a reserved name also removes
+invalid leading spaces and trailing spaces or periods. For example,
+``sanitize_filename("NUL.csv ", platform="windows")`` returns ``"NUL_.csv"``.
+The same cleanup applies to individual components in ``sanitize_filepath``.
+Custom reserved names are matched before this cleanup, so names configured with
+edge spaces still invoke their handler. A handler that leaves the reserved name
+unchanged retains its existing behavior; ``validate_after_sanitize=True`` can
+be used to reject an invalid result.
+
 Handle dot directory entries (``.`` and ``..``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The path components ``.`` (current directory) and ``..`` (parent directory) are reserved names according to the underlying file system specifications:

@@ -83,21 +83,21 @@ class FileNameSanitizer(AbstractSanitizer):
             self._validator.validate(sanitized_filename)
         except ValidationError as e:
             if e.reason == ErrorReason.RESERVED_NAME:
-                replacement_word = self._reserved_name_handler(e)
-                if e.reserved_name != replacement_word:
-                    sanitized_filename = re.sub(
-                        re.escape(e.reserved_name), replacement_word, sanitized_filename
-                    )
+                sanitized_filename = self.__replace_reserved_name(sanitized_filename, e)
             elif e.reason == ErrorReason.INVALID_CHARACTER and self._is_windows(
                 include_universal=True
             ):
-                # Do not start a file or directory name with a space
-                sanitized_filename = sanitized_filename.lstrip(" ")
+                sanitized_filename = self.__strip_win_edge_chars(sanitized_filename)
 
-                # Do not end a file or directory name with a space or a period
-                sanitized_filename = sanitized_filename.rstrip(" ")
-                if sanitized_filename not in (".", ".."):
-                    sanitized_filename = sanitized_filename.rstrip(" .")
+                # Trimming can expose a reserved name. Keep the first validation above
+                # so that custom reserved names containing edge spaces still match.
+                try:
+                    self._validator.validate(sanitized_filename)
+                except ValidationError as trimmed_error:
+                    if trimmed_error.reason == ErrorReason.RESERVED_NAME:
+                        sanitized_filename = self.__replace_reserved_name(
+                            sanitized_filename, trimmed_error
+                        )
             elif e.reason == ErrorReason.NULL_NAME:
                 sanitized_filename = self._null_value_handler(e)
 
@@ -115,6 +115,29 @@ class FileNameSanitizer(AbstractSanitizer):
             return Path(sanitized_filename)  # type: ignore
 
         return sanitized_filename  # type: ignore
+
+    def __replace_reserved_name(self, filename: str, error: ValidationError) -> str:
+        replacement_word = self._reserved_name_handler(error)
+        if error.reserved_name == replacement_word:
+            return filename
+
+        filename = re.sub(re.escape(error.reserved_name), replacement_word, filename)
+        if self._is_windows(include_universal=True):
+            # Reserved-name validation takes precedence over invalid edge characters,
+            # so the original name or the handler output may still need trimming.
+            filename = self.__strip_win_edge_chars(filename)
+        return filename
+
+    @staticmethod
+    def __strip_win_edge_chars(filename: str) -> str:
+        # Do not start a file or directory name with a space.
+        filename = filename.lstrip(" ")
+
+        # Do not end a file or directory name with a space or a period.
+        filename = filename.rstrip(" ")
+        if filename not in (".", ".."):
+            filename = filename.rstrip(" .")
+        return filename
 
     def _get_sanitize_regexp(self) -> Pattern[str]:
         if self._is_windows(include_universal=True):
@@ -432,6 +455,10 @@ def sanitize_filename(
             Defaults to :py:func:`.handler.NullValueHandler.return_null_string` that just return ``""``.
         reserved_name_handler:
             Function called when a value after sanitization is a reserved name.
+            On Windows and universal platforms, names exposed by removing leading
+            spaces or trailing spaces/periods are also checked. Custom reserved
+            names are checked before this removal to preserve matches containing
+            edge spaces.
             You can specify predefined handlers:
 
                 - :py:meth:`~.handler.ReservedNameHandler.add_leading_underscore`
