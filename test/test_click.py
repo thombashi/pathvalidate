@@ -88,3 +88,26 @@ class Test_sanitize:
         runner = CliRunner()
         result = runner.invoke(cli_sanitize, ["--filepath", value])
         assert result.output.strip() == expected
+
+
+@pytest.mark.parametrize("command", [cli_validate, cli_sanitize])
+@pytest.mark.parametrize("option", ["--filename", "--filepath"])
+def test_unencodable_input(command, option):
+    result = CliRunner().invoke(command, [option, "\udcff.txt"])
+    assert result.exit_code == 2
+    assert option in result.output
+    assert "Invalid value" in result.output
+
+
+@pytest.mark.parametrize("option", ["--filename", "--filepath"])
+def test_sanitizer_validation_error(monkeypatch, option):
+    from pathvalidate.error import InvalidCharError
+
+    def reject(value):
+        raise InvalidCharError(fs_encoding="utf-8")
+
+    monkeypatch.setattr("pathvalidate.click.sanitize_" + option[2:], reject)
+    result = CliRunner().invoke(cli_sanitize, [option, "example"])
+    assert result.exit_code == 2
+    assert option in result.output
+    assert "Invalid value" in result.output
