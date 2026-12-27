@@ -956,6 +956,9 @@ class Test_sanitize_filepath:
             [" AUX", "AUX_"],
             [" NUL.txt", "NUL_.txt"],
             ["parent/ AUX/ NUL.txt", "parent/AUX_/NUL_.txt"],
+            ["NUL.csv ", "NUL_.csv"],
+            ["parent/AUX.csv. /NUL.csv ", "parent/AUX_.csv/NUL_.csv"],
+            ["COM1.tar.gz.../report.csv ", "COM1_.tar.gz/report.csv"],
         ],
     )
     def test_normal_reserved_components_after_trim(self, platform, pathtype, value, expected):

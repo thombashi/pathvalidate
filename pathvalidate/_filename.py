@@ -87,13 +87,7 @@ class FileNameSanitizer(AbstractSanitizer):
             elif e.reason == ErrorReason.INVALID_CHARACTER and self._is_windows(
                 include_universal=True
             ):
-                # Do not start a file or directory name with a space
-                sanitized_filename = sanitized_filename.lstrip(" ")
-
-                # Do not end a file or directory name with a space or a period
-                sanitized_filename = sanitized_filename.rstrip(" ")
-                if sanitized_filename not in (".", ".."):
-                    sanitized_filename = sanitized_filename.rstrip(" .")
+                sanitized_filename = self.__strip_win_edge_chars(sanitized_filename)
 
                 # Trimming can expose a reserved name. Keep the first validation above
                 # so that custom reserved names containing edge spaces still match.
@@ -127,7 +121,23 @@ class FileNameSanitizer(AbstractSanitizer):
         if error.reserved_name == replacement_word:
             return filename
 
-        return re.sub(re.escape(error.reserved_name), replacement_word, filename)
+        filename = re.sub(re.escape(error.reserved_name), replacement_word, filename)
+        if self._is_windows(include_universal=True):
+            # Reserved-name validation takes precedence over invalid edge characters,
+            # so the original name or the handler output may still need trimming.
+            filename = self.__strip_win_edge_chars(filename)
+        return filename
+
+    @staticmethod
+    def __strip_win_edge_chars(filename: str) -> str:
+        # Do not start a file or directory name with a space.
+        filename = filename.lstrip(" ")
+
+        # Do not end a file or directory name with a space or a period.
+        filename = filename.rstrip(" ")
+        if filename not in (".", ".."):
+            filename = filename.rstrip(" .")
+        return filename
 
     def _get_sanitize_regexp(self) -> Pattern[str]:
         if self._is_windows(include_universal=True):

@@ -649,6 +649,9 @@ class Test_sanitize_filename:
             ["AUX ", "AUX_"],
             [" AUX. ", "AUX_"],
             ["  com1.tar.gz ", "com1_.tar.gz"],
+            ["NUL.csv ", "NUL_.csv"],
+            ["AUX.csv. ", "AUX_.csv"],
+            ["COM1.tar.gz...", "COM1_.tar.gz"],
         ],
     )
     def test_normal_reserved_name_after_trim(self, platform, pathtype, value, expected):
@@ -685,12 +688,56 @@ class Test_sanitize_filename:
         )
         assert calls == [reserved_name]
 
+    @pytest.mark.parametrize("platform", ["windows", "universal", "linux"])
+    def test_normal_custom_reserved_name_handler_trailing_space(self, platform):
+        calls = []
+
+        def handler(error):
+            calls.append(error.reserved_name)
+            return " CUSTOM_"
+
+        filename = sanitize_filename(
+            " CUSTOM.csv ",
+            platform=platform,
+            additional_reserved_names=[" CUSTOM"],
+            reserved_name_handler=handler,
+            validate_after_sanitize=True,
+        )
+        expected = " CUSTOM_.csv " if platform == "linux" else "CUSTOM_.csv"
+        assert filename == expected
+        assert calls == [" CUSTOM"]
+
+    @pytest.mark.parametrize("platform", ["windows", "universal"])
+    def test_normal_reserved_name_handler_output_not_retried(self, platform):
+        calls = []
+
+        def handler(error):
+            calls.append(error.reserved_name)
+            return " NUL"
+
+        assert (
+            sanitize_filename("CON.csv ", platform=platform, reserved_name_handler=handler)
+            == "NUL.csv"
+        )
+        assert calls == ["CON"]
+        calls.clear()
+        with pytest.raises(ValidationError) as e:
+            sanitize_filename(
+                "CON.csv ",
+                platform=platform,
+                reserved_name_handler=handler,
+                validate_after_sanitize=True,
+            )
+        assert e.value.reason == ErrorReason.INVALID_AFTER_SANITIZE
+        assert calls == ["CON"]
+
     @pytest.mark.parametrize(
         ["value", "reserved_name_handler", "expected"],
         [
             ["CON", ReservedNameHandler.add_trailing_underscore, "CON_"],
             ["CON", ReservedNameHandler.add_leading_underscore, "_CON"],
             ["CON", ReservedNameHandler.as_is, "CON"],
+            ["CON.csv ", ReservedNameHandler.as_is, "CON.csv "],
             [" CON", ReservedNameHandler.add_trailing_underscore, "CON_"],
             [" CON", ReservedNameHandler.add_leading_underscore, "_CON"],
             [" CON", ReservedNameHandler.as_is, "CON"],
@@ -734,7 +781,7 @@ class Test_sanitize_filename:
             == expected
         )
 
-    @pytest.mark.parametrize("value", ["CON", " CON"])
+    @pytest.mark.parametrize("value", ["CON", " CON", "CON.csv ", " CON.csv "])
     def test_exception_reserved_name_handler(self, value):
         for platform in ["windows", "universal"]:
             with pytest.raises(ValidationError) as e:
@@ -742,10 +789,11 @@ class Test_sanitize_filename:
             assert e.value.reason == ErrorReason.RESERVED_NAME
 
     @pytest.mark.parametrize("platform", ["windows", "universal"])
-    def test_exception_reserved_name_after_trim_as_is(self, platform):
+    @pytest.mark.parametrize("value", [" CON", "CON.csv "])
+    def test_exception_reserved_name_after_trim_as_is(self, platform, value):
         with pytest.raises(ValidationError) as e:
             sanitize_filename(
-                " CON",
+                value,
                 platform=platform,
                 reserved_name_handler=ReservedNameHandler.as_is,
                 validate_after_sanitize=True,
