@@ -18,8 +18,8 @@ def validate_filename_arg(ctx: Context, param: Union[Option, Parameter], value: 
 
     try:
         validate_filename(value)
-    except ValidationError as e:
-        raise click.BadParameter(str(e))
+    except (ValidationError, UnicodeEncodeError) as e:
+        raise click.BadParameter(str(e)) from e
 
     return value
 
@@ -30,8 +30,8 @@ def validate_filepath_arg(ctx: Context, param: Union[Option, Parameter], value: 
 
     try:
         validate_filepath(value)
-    except ValidationError as e:
-        raise click.BadParameter(str(e))
+    except (ValidationError, UnicodeEncodeError) as e:
+        raise click.BadParameter(str(e)) from e
 
     return value
 
@@ -40,11 +40,17 @@ def sanitize_filename_arg(ctx: Context, param: Union[Option, Parameter], value: 
     if not value:
         return ""
 
-    return sanitize_filename(value)
+    try:
+        return sanitize_filename(value)
+    except (ValidationError, UnicodeEncodeError) as e:
+        raise click.BadParameter(str(e)) from e
 
 
 def sanitize_filepath_arg(ctx: Context, param: Union[Option, Parameter], value: str) -> str:
     if not value:
         return ""
 
-    return sanitize_filepath(value)
+    try:
+        return sanitize_filepath(value)
+    except (ValidationError, UnicodeEncodeError) as e:
+        raise click.BadParameter(str(e)) from e
