@@ -249,13 +249,6 @@ class FilePathValidator(BaseValidator):
         if any([self._is_windows() and is_nt_abs, self._is_posix() and is_posix_abs]):
             return
 
-        if self._is_universal() and any([is_nt_abs, is_posix_abs]):
-            ValidationError(
-                "platform-independent absolute file path is not supported",
-                platform=self.platform,
-                reason=ErrorReason.MALFORMED_ABS_PATH,
-            )
-
         err_object = ValidationError(
             description=(
                 f"an invalid absolute file path ({value!r}) for the platform ({self.platform.value})."
@@ -265,6 +258,9 @@ class FilePathValidator(BaseValidator):
             platform=self.platform,
             reason=ErrorReason.MALFORMED_ABS_PATH,
         )
+
+        if self._is_universal() and any([is_nt_abs, is_posix_abs]):
+            raise err_object
 
         if self._is_windows(include_universal=True) and is_posix_abs:
             raise err_object

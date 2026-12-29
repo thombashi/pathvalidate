@@ -567,6 +567,9 @@ class Test_validate_win_file_path:
         [
             [r"C:\Users\a", "universal", ErrorReason.MALFORMED_ABS_PATH],
             [r"C:\Users:a", "universal", ErrorReason.MALFORMED_ABS_PATH],
+            [r"\Windows\System32", "universal", ErrorReason.MALFORMED_ABS_PATH],
+            [r"\foo", "universal", ErrorReason.MALFORMED_ABS_PATH],
+            [r"\\fileserver\public", "universal", ErrorReason.MALFORMED_ABS_PATH],
             ["C:\\Users\\" + "a" * 1024, "windows", ErrorReason.INVALID_LENGTH],
             [r"C:\Users:a", "windows", ErrorReason.INVALID_CHARACTER],
         ],

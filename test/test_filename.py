@@ -423,12 +423,9 @@ class Test_validate_filename:
         ]
         + [
             [win_abspath, platform, ValidationError, ErrorReason.FOUND_ABS_PATH]
-            for win_abspath, platform in product(["windows", "universal"], ["\\\\", "C:\\", "c:\\"])
-        ]
-        + [
-            [win_abspath, platform, ValidationError, ErrorReason.INVALID_CHARACTER]
             for win_abspath, platform in product(
-                ["windows", "universal"], ["\\", "\\ ", "\\xyz", "\\xyz "]
+                ["windows", "universal"],
+                ["\\", "\\\\", "\\ ", "C:\\", "c:\\", "\\xyz", "\\xyz "],
             )
         ],
     )
