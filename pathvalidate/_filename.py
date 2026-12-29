@@ -79,27 +79,36 @@ class FileNameSanitizer(AbstractSanitizer):
         sanitized_filename = self._sanitize_regexp.sub(replacement_text, str(value))
         sanitized_filename = truncate_str(sanitized_filename, self._fs_encoding, self.max_len)
 
-        try:
-            self._validator.validate(sanitized_filename)
-        except ValidationError as e:
-            if e.reason == ErrorReason.RESERVED_NAME:
-                replacement_word = self._reserved_name_handler(e)
-                if e.reserved_name != replacement_word:
-                    sanitized_filename = re.sub(
-                        re.escape(e.reserved_name), replacement_word, sanitized_filename
-                    )
-            elif e.reason == ErrorReason.INVALID_CHARACTER and self._is_windows(
-                include_universal=True
-            ):
-                # Do not start a file or directory name with a space
-                sanitized_filename = sanitized_filename.lstrip(" ")
+        # Handling one validation error can expose another (e.g. stripping
+        # a leading space from " CON.txt" yields the reserved "CON.txt"),
+        # so re-validate until the name is valid or no progress is made.
+        while True:
+            try:
+                self._validator.validate(sanitized_filename)
+                break
+            except ValidationError as e:
+                previous_filename = sanitized_filename
+                if e.reason == ErrorReason.RESERVED_NAME:
+                    replacement_word = self._reserved_name_handler(e)
+                    if e.reserved_name != replacement_word:
+                        sanitized_filename = re.sub(
+                            re.escape(e.reserved_name), replacement_word, sanitized_filename
+                        )
+                elif e.reason == ErrorReason.INVALID_CHARACTER and self._is_windows(
+                    include_universal=True
+                ):
+                    # Do not start a file or directory name with a space
+                    sanitized_filename = sanitized_filename.lstrip(" ")
 
-                # Do not end a file or directory name with a space or a period
-                sanitized_filename = sanitized_filename.rstrip(" ")
-                if sanitized_filename not in (".", ".."):
-                    sanitized_filename = sanitized_filename.rstrip(" .")
-            elif e.reason == ErrorReason.NULL_NAME:
-                sanitized_filename = self._null_value_handler(e)
+                    # Do not end a file or directory name with a space or a period
+                    sanitized_filename = sanitized_filename.rstrip(" ")
+                    if sanitized_filename not in (".", ".."):
+                        sanitized_filename = sanitized_filename.rstrip(" .")
+                elif e.reason == ErrorReason.NULL_NAME:
+                    sanitized_filename = self._null_value_handler(e)
+
+                if sanitized_filename == previous_filename:
+                    break
 
         if self._validate_after_sanitize:
             try:
