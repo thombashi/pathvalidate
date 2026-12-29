@@ -690,6 +690,10 @@ class Test_sanitize_filepath:
             for drive, platform, filename in product(
                 ["C:", "D:"], ["windows"], NTFS_RESERVED_FILE_NAMES
             )
+        ]
+        + [
+            [r"C:\$MFT", "windows", r"C:\$MFT_"],
+            [r"abc\ CON.txt", "windows", r"abc\CON_.txt"],
         ],
     )
     def test_normal_reserved_name(self, value, test_platform, expected):
