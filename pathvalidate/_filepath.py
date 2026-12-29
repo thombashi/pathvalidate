@@ -101,7 +101,7 @@ class FilePathSanitizer(AbstractSanitizer):
         if drive:
             sanitized_entries.append(drive)
         for entry in sanitized_path.replace("\\", "/").split("/"):
-            if entry in _NTFS_RESERVED_FILE_NAMES:
+            if entry.casefold() in {name.casefold() for name in _NTFS_RESERVED_FILE_NAMES}:
                 sanitized_entries.append(f"{entry}_")
                 continue
 
