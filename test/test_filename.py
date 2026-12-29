@@ -727,6 +727,9 @@ class Test_sanitize_filename:
         ["platform", "value", "expected"],
         [
             ["windows", "period.", "period"],
+            ["windows", " CON.txt", "CON_.txt"],
+            ["windows", "CON ", "CON_"],
+            ["windows", "CON.", "CON_"],
             ["windows", "space ", "space"],
             ["windows", " space ", "space"],
             ["windows", "space_and_period .", "space_and_period"],
