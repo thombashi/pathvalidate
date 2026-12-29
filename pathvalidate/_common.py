@@ -6,7 +6,6 @@ import ntpath
 import platform
 import re
 import string
-import sys
 from pathlib import PurePath
 from typing import Any, Final, Optional
 
@@ -42,16 +41,17 @@ def to_str(name: PathType) -> str:
 
 
 def is_nt_abspath(value: str) -> bool:
-    ver_info = sys.version_info[:2]
-    if ver_info <= (3, 10):
-        if value.startswith("\\\\"):
-            return True
-    elif ver_info >= (3, 13):
-        return ntpath.isabs(value)
+    # A path rooted at a backslash (``\foo``) or a UNC path
+    # (``\\server\share``) is absolute under Windows semantics even
+    # though it has no drive. ``ntpath.isabs`` alone is not enough
+    # here: it also accepts POSIX-style paths (``/foo``), which are
+    # handled separately by the caller.
+    if value.startswith("\\"):
+        return True
 
-    drive, _tail = ntpath.splitdrive(value)
+    drive, tail = ntpath.splitdrive(value)
 
-    return ntpath.isabs(value) and len(drive) > 0
+    return len(drive) > 0 and tail[:1] in ("\\", "/")
 
 
 def is_null_string(value: Any) -> bool:
